@@ -1,22 +1,21 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import 'api_config.dart';
 import 'auth_service.dart';
 
 class SRHIService {
-  final String? token = AuthService.token;
-
   static final SRHIService _instance = SRHIService._privateConstructor();
 
   SRHIService._privateConstructor();
 
   factory SRHIService() => _instance;
 
-  //final String _baseUrl = 'http://10.0.2.2:8080/api/SRHI';
-  final String _baseUrl = 'http://192.168.1.219:8080/api/SRHI'; // for physical devices
+  final String _baseUrl = '$apiBaseUrl/api/SRHI';
 
 
   Future<String> submitSRHI(List<int> answers) async {
+    final token = AuthService.token;
     if (token == null) {
       throw Exception('Token not found. User might not be logged in.');
     }

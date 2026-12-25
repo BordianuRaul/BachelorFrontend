@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../models/habit.dart';
 import '../models/user.dart';
+import 'api_config.dart';
 import 'package:http/http.dart' as http;
 
 class AuthService {
@@ -21,8 +22,7 @@ class AuthService {
     return _instance;
   }
 
-  //final String _baseUrl = 'http://10.0.2.2:8080/api/users';
-  final String _baseUrl = 'http://192.168.1.219:8080/api/users'; // for physical devices
+  final String _baseUrl = '$apiBaseUrl/api/users';
 
   Future<void> login(String email, String password) async {
     final response = await http.post(

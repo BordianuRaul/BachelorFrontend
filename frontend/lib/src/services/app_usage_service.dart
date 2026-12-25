@@ -4,12 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:installed_apps/app_info.dart';
 import 'package:installed_apps/installed_apps.dart';
 import 'package:frontend/src/models/application_daily_usage.dart';
+import 'api_config.dart';
 import 'auth_service.dart';
 import 'package:http/http.dart' as http;
 
 class AppUsageService {
-  final String? token = AuthService.token;
-
   static final AppUsageService _instance = AppUsageService._privateConstructor();
   AppUsageService._privateConstructor();
 
@@ -17,15 +16,16 @@ class AppUsageService {
     return _instance;
   }
 
-  //final String _baseUrl = 'http://10.0.2.2:8080/api/appUsage';
-  final String _baseUrl = 'http://192.168.1.219:8080/api/appUsage'; // for physical devices
+  final String _baseUrl = '$apiBaseUrl/api/appUsage';
 
   Future<void> transferAppUsageInfo() async {
+    // Read once per sync, so every request of one sync belongs to the same user.
+    final token = AuthService.token;
     if (token == null) {
       throw Exception('Token not found. User might not be logged in.');
     }
 
-    DateTime lastUpdateDate = await _getDateOfTheLastUpdate();
+    DateTime lastUpdateDate = await _getDateOfTheLastUpdate(token);
     List<ApplicationDailyUsage> appsUsageInfo = await _getApplicationsDailyUsageFromInterval(
       lastUpdateDate,
       DateTime.now(),
@@ -50,6 +50,7 @@ class AppUsageService {
   }
 
   Future<List<String>> fetchPossibleHabits() async {
+    final token = AuthService.token;
     if (token == null) {
       throw Exception('Token not found. User might not be logged in.');
     }
@@ -72,11 +73,7 @@ class AppUsageService {
     }
   }
 
-  Future<DateTime> _getDateOfTheLastUpdate() async {
-    if (token == null) {
-      throw Exception('Token not found. User might not be logged in.');
-    }
-
+  Future<DateTime> _getDateOfTheLastUpdate(String token) async {
     final url = Uri.parse('$_baseUrl/lastUpdate');
 
     final response = await http.get(

@@ -31,7 +31,7 @@ alter the structure or the API contract.
 
 | Thing | Value |
 |---|---|
-| SDK | Dart `^3.5.4`, Flutter (Material) |
+| SDK | Dart `^3.5.4`, Flutter (Material); developed and checked with Flutter 3.50.4 |
 | State | `provider` (`ChangeNotifier`), registered globally in `main.dart` |
 | Navigation | Named routes via `Routes.generateRoute` (`lib/src/routes/routes.dart`), but several places push `MaterialPageRoute` directly, so `/selectHabit` and `/habitMenu` are never reached by name |
 | HTTP | `http` package, no client wrapper or interceptor |
@@ -44,6 +44,7 @@ alter the structure or the API contract.
 
 ```
 BachelorFrontend/
+  .github/workflows/ci.yml        CI; only works at the repo root, not under frontend/
   frontend/                       <- Flutter project root (run commands from here)
     lib/src/
       main.dart                   MultiProvider + MaterialApp (initialRoute '/splash')
@@ -52,12 +53,13 @@ BachelorFrontend/
       screens/                    one file per route
       providers/                  ChangeNotifiers, mostly holding TextEditingControllers
       services/                   singletons that make HTTP calls (auth, habit, srhi, app_usage, journal[empty],
-                                  permission, native_app_usage_bridge[unused])
+                                  permission, native_app_usage_bridge[unused]) + api_config (backend URL)
       models/                     User, Habit, Journal, ApplicationDailyUsage (hand-written JSON; Journal has none,
                                   ApplicationDailyUsage only toJson)
       widgets/                    home cards, dialogs, blurred backgrounds, CustomTextField
     android/app/src/main/java/com/example/frontend/MainActivity.java   <- usage-stats aggregation
     test/widget_test.dart         empty main()
+    test/services/                service tests (http.runWithClient + MockClient)
 ```
 
 Note that the code lives under `lib/src/`, so the import root is `package:frontend/src/...` and the entry point
@@ -69,14 +71,21 @@ is `lib/src/main.dart`, not `lib/main.dart`.
 cd frontend
 flutter pub get
 flutter run -t lib/src/main.dart        # entry point is not the default lib/main.dart
-flutter analyze                          # flutter_lints 4
-flutter test                             # currently runs nothing
+flutter analyze --no-fatal-infos         # flutter_lints 4; warnings and errors fail, infos do not (same as CI)
+flutter test                             # service tests, http mocked with MockClient
 ```
 
-**Backend URL** is hardcoded as `_baseUrl` in each service (`auth_service`, `app_usage_service`,
-`habit_service`, `srhi_service`, `journal_service`): `http://192.168.1.219:8080/api/...` for a physical
-device. The emulator version (`10.0.2.2`) is commented out next to it. If you need to change it, centralise it
-(e.g. `--dart-define=API_BASE_URL=...`) rather than editing five files. The traffic is cleartext HTTP.
+**CI** (`.github/workflows/ci.yml`) runs on every PR and on pushes to `main`: `pub get --enforce-lockfile`, the
+analyzer, and the tests twice (default backend URL and an overridden one). It builds no APK. Flutter is pinned
+there: when you upgrade it, change the version in the workflow and commit the new `pubspec.lock` together, or
+`pub get` can fail.
+
+**Backend URL** is `apiBaseUrl` in `services/api_config.dart`; each service appends its own `/api/...` path. The
+default is `http://192.168.1.219:8080` (the dev machine's LAN address, for a physical device). Override it at
+build time with `--dart-define=API_BASE_URL=http://10.0.2.2:8080` (emulator), without a trailing slash. It's a
+compile-time constant, so changing it needs a rebuild, not a hot reload. When you add or change a service
+URL, also run `flutter test --dart-define=API_BASE_URL=http://10.0.2.2:8080`: with the default, a service that
+hardcodes the old address still passes. The traffic is cleartext HTTP.
 That works because `http` uses `dart:io` sockets, which Android's cleartext policy doesn't govern. There's no
 `usesCleartextTraffic` or `network_security_config`. The real trap: `android.permission.INTERNET` is declared
 only in the `src/debug` and `src/profile` manifests, so **a release APK has no network access at all**. Add it
@@ -115,17 +124,16 @@ Measurement caveats to keep in mind (all relevant to the dissertation's data-qua
 
 ## State and service gotchas
 
-- Services are singletons that read `AuthService.token` **into a `final` field when the singleton is first
-  created** (`AppUsageService`, `HabitService`, `SRHIService`). After logout and login as someone else they
-  keep the old token, or `null`. Read `AuthService.token` at call time instead. It's **latent today**: there's no
-  logout in the UI, and `logout()` only runs when auto-login's `validateToken` fails, before any service
-  singleton exists. It becomes a real bug the moment logout is added.
+- Services are singletons that outlive a login, so read `AuthService.token` at the start of each public method,
+  never into a field: a field keeps the previous user's token after a re-login (there's no logout in the UI
+  yet, so this only bites once one is added). An operation with several requests (the usage sync) reads the
+  token once and passes it on, so it never mixes two users.
 - `AuthService.user` / `AuthService.token` are static globals. Providers mostly just forward to them.
 - `User` model stores the `password` field because the backend sends the BCrypt hash. Don't extend that.
   Drop the field once the backend stops sending it.
 - `ExplorePossibleHabitsProvider` and `ExplorePossibleTriggersProvider` are empty. The latter isn't even
   registered in `main.dart`. The screens call `AppUsageService()` directly.
-- `JournalService` (client) has a base URL and nothing else. `JournalEntryProvider.saveEntry()` is empty.
+- `JournalService` (client) makes no requests yet. `JournalEntryProvider.saveEntry()` is empty.
   The backend endpoint `POST /api/journal/addPageToJournal` already exists, so wiring it up is client-only,
   but not one call: it needs `habitName`, and the journal screen doesn't have it (SelectHabit drops the
   habit). The habit has to be threaded through SelectHabit → HabitMenu → JournalEntry first.
