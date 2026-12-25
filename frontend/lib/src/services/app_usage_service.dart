@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:installed_apps/app_info.dart';
 import 'package:installed_apps/installed_apps.dart';
 import 'package:frontend/src/models/application_daily_usage.dart';
+import 'api_config.dart';
 import 'auth_service.dart';
 import 'package:http/http.dart' as http;
 
@@ -17,8 +18,7 @@ class AppUsageService {
     return _instance;
   }
 
-  //final String _baseUrl = 'http://10.0.2.2:8080/api/appUsage';
-  final String _baseUrl = 'http://192.168.1.219:8080/api/appUsage'; // for physical devices
+  final String _baseUrl = '$apiBaseUrl/api/appUsage';
 
   Future<void> transferAppUsageInfo() async {
     if (token == null) {
