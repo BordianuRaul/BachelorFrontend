@@ -10,8 +10,6 @@ import 'auth_service.dart';
 
 class HabitService {
 
-  final String? token = AuthService.token;
-
   static final HabitService _instance = HabitService._privateConstructor();
 
   HabitService._privateConstructor();
@@ -23,6 +21,7 @@ class HabitService {
 
 
   Future<void> addHabit(String name) async {
+    final token = AuthService.token;
     if (token == null) {
       throw Exception('Token not found. User might not be logged in.');
     }
