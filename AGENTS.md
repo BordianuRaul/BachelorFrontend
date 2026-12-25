@@ -133,7 +133,7 @@ Measurement caveats to keep in mind (all relevant to the dissertation's data-qua
   Drop the field once the backend stops sending it.
 - `ExplorePossibleHabitsProvider` and `ExplorePossibleTriggersProvider` are empty. The latter isn't even
   registered in `main.dart`. The screens call `AppUsageService()` directly.
-- `JournalService` (client) is an empty singleton. `JournalEntryProvider.saveEntry()` is empty.
+- `JournalService` (client) makes no requests yet. `JournalEntryProvider.saveEntry()` is empty.
   The backend endpoint `POST /api/journal/addPageToJournal` already exists, so wiring it up is client-only,
   but not one call: it needs `habitName`, and the journal screen doesn't have it (SelectHabit drops the
   habit). The habit has to be threaded through SelectHabit → HabitMenu → JournalEntry first.
