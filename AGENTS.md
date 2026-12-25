@@ -52,12 +52,13 @@ BachelorFrontend/
       screens/                    one file per route
       providers/                  ChangeNotifiers, mostly holding TextEditingControllers
       services/                   singletons that make HTTP calls (auth, habit, srhi, app_usage, journal[empty],
-                                  permission, native_app_usage_bridge[unused])
+                                  permission, native_app_usage_bridge[unused]) + api_config (backend URL)
       models/                     User, Habit, Journal, ApplicationDailyUsage (hand-written JSON; Journal has none,
                                   ApplicationDailyUsage only toJson)
       widgets/                    home cards, dialogs, blurred backgrounds, CustomTextField
     android/app/src/main/java/com/example/frontend/MainActivity.java   <- usage-stats aggregation
     test/widget_test.dart         empty main()
+    test/services/                service tests (http.runWithClient + MockClient)
 ```
 
 Note that the code lives under `lib/src/`, so the import root is `package:frontend/src/...` and the entry point
@@ -70,13 +71,15 @@ cd frontend
 flutter pub get
 flutter run -t lib/src/main.dart        # entry point is not the default lib/main.dart
 flutter analyze                          # flutter_lints 4
-flutter test                             # currently runs nothing
+flutter test                             # service tests, http mocked with MockClient
 ```
 
-**Backend URL** is hardcoded as `_baseUrl` in each service (`auth_service`, `app_usage_service`,
-`habit_service`, `srhi_service`, `journal_service`): `http://192.168.1.219:8080/api/...` for a physical
-device. The emulator version (`10.0.2.2`) is commented out next to it. If you need to change it, centralise it
-(e.g. `--dart-define=API_BASE_URL=...`) rather than editing five files. The traffic is cleartext HTTP.
+**Backend URL** is `apiBaseUrl` in `services/api_config.dart`; each service appends its own `/api/...` path. The
+default is `http://192.168.1.219:8080` (the dev machine's LAN address, for a physical device). Override it at
+build time with `--dart-define=API_BASE_URL=http://10.0.2.2:8080` (emulator), without a trailing slash. It's a
+compile-time constant, so changing it needs a rebuild, not a hot reload. When you add or change a service
+URL, also run `flutter test --dart-define=API_BASE_URL=http://10.0.2.2:8080`: with the default, a service that
+hardcodes the old address still passes. The traffic is cleartext HTTP.
 That works because `http` uses `dart:io` sockets, which Android's cleartext policy doesn't govern. There's no
 `usesCleartextTraffic` or `network_security_config`. The real trap: `android.permission.INTERNET` is declared
 only in the `src/debug` and `src/profile` manifests, so **a release APK has no network access at all**. Add it
@@ -125,7 +128,7 @@ Measurement caveats to keep in mind (all relevant to the dissertation's data-qua
   Drop the field once the backend stops sending it.
 - `ExplorePossibleHabitsProvider` and `ExplorePossibleTriggersProvider` are empty. The latter isn't even
   registered in `main.dart`. The screens call `AppUsageService()` directly.
-- `JournalService` (client) has a base URL and nothing else. `JournalEntryProvider.saveEntry()` is empty.
+- `JournalService` (client) makes no requests yet. `JournalEntryProvider.saveEntry()` is empty.
   The backend endpoint `POST /api/journal/addPageToJournal` already exists, so wiring it up is client-only,
   but not one call: it needs `habitName`, and the journal screen doesn't have it (SelectHabit drops the
   habit). The habit has to be threaded through SelectHabit → HabitMenu → JournalEntry first.
