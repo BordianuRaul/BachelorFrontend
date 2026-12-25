@@ -38,7 +38,8 @@ class FakeBackend {
       onLastUpdate?.call();
       return http.Response(DateTime.now().toIso8601String(), 200);
     }
-    return http.Response('[]', endpoint == 'addHabit' ? 201 : 200);
+    final status = switch (endpoint) { 'addHabit' => 201, 'bulk' => 202, _ => 200 };
+    return http.Response('[]', status);
   });
 
   Future<void> run(Future<void> Function() body) =>
