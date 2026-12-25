@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
-import 'api_config.dart';
 import 'auth_service.dart';
 
 class SRHIService {
@@ -11,7 +10,7 @@ class SRHIService {
 
   factory SRHIService() => _instance;
 
-  final String _baseUrl = '$apiBaseUrl/api/SRHI';
+  final String _baseUrl = 'http://192.168.1.219:8080/api/SRHI';
 
 
   Future<String> submitSRHI(List<int> answers) async {
