@@ -5,8 +5,6 @@ import 'api_config.dart';
 import 'auth_service.dart';
 
 class SRHIService {
-  final String? token = AuthService.token;
-
   static final SRHIService _instance = SRHIService._privateConstructor();
 
   SRHIService._privateConstructor();
@@ -17,6 +15,7 @@ class SRHIService {
 
 
   Future<String> submitSRHI(List<int> answers) async {
+    final token = AuthService.token;
     if (token == null) {
       throw Exception('Token not found. User might not be logged in.');
     }

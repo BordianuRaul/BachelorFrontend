@@ -118,11 +118,10 @@ Measurement caveats to keep in mind (all relevant to the dissertation's data-qua
 
 ## State and service gotchas
 
-- Services are singletons that read `AuthService.token` **into a `final` field when the singleton is first
-  created** (`AppUsageService`, `HabitService`, `SRHIService`). After logout and login as someone else they
-  keep the old token, or `null`. Read `AuthService.token` at call time instead. It's **latent today**: there's no
-  logout in the UI, and `logout()` only runs when auto-login's `validateToken` fails, before any service
-  singleton exists. It becomes a real bug the moment logout is added.
+- Services are singletons that outlive a login, so read `AuthService.token` at the start of each public method,
+  never into a field: a field keeps the previous user's token after a re-login (there's no logout in the UI
+  yet, so this only bites once one is added). An operation with several requests (the usage sync) reads the
+  token once and passes it on, so it never mixes two users.
 - `AuthService.user` / `AuthService.token` are static globals. Providers mostly just forward to them.
 - `User` model stores the `password` field because the backend sends the BCrypt hash. Don't extend that.
   Drop the field once the backend stops sending it.
