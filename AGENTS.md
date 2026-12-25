@@ -31,7 +31,7 @@ alter the structure or the API contract.
 
 | Thing | Value |
 |---|---|
-| SDK | Dart `^3.5.4`, Flutter (Material) |
+| SDK | Dart `^3.5.4`, Flutter (Material); developed and checked with Flutter 3.50.4 |
 | State | `provider` (`ChangeNotifier`), registered globally in `main.dart` |
 | Navigation | Named routes via `Routes.generateRoute` (`lib/src/routes/routes.dart`), but several places push `MaterialPageRoute` directly, so `/selectHabit` and `/habitMenu` are never reached by name |
 | HTTP | `http` package, no client wrapper or interceptor |
@@ -44,6 +44,7 @@ alter the structure or the API contract.
 
 ```
 BachelorFrontend/
+  .github/workflows/ci.yml        CI; only works at the repo root, not under frontend/
   frontend/                       <- Flutter project root (run commands from here)
     lib/src/
       main.dart                   MultiProvider + MaterialApp (initialRoute '/splash')
@@ -70,9 +71,14 @@ is `lib/src/main.dart`, not `lib/main.dart`.
 cd frontend
 flutter pub get
 flutter run -t lib/src/main.dart        # entry point is not the default lib/main.dart
-flutter analyze                          # flutter_lints 4
+flutter analyze --no-fatal-infos         # flutter_lints 4; warnings and errors fail, infos do not (same as CI)
 flutter test                             # service tests, http mocked with MockClient
 ```
+
+**CI** (`.github/workflows/ci.yml`) runs on every PR and on pushes to `main`: `pub get --enforce-lockfile`, the
+analyzer, and the tests twice (default backend URL and an overridden one). It builds no APK. Flutter is pinned
+there: when you upgrade it, change the version in the workflow and commit the new `pubspec.lock` together, or
+`pub get` fails.
 
 **Backend URL** is `apiBaseUrl` in `services/api_config.dart`; each service appends its own `/api/...` path. The
 default is `http://192.168.1.219:8080` (the dev machine's LAN address, for a physical device). Override it at

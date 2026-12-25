@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: 3.50.4
+          cache: true # the SDK and the pub packages
+      # Fails instead of silently resolving other versions than the committed ones.
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Analyze (warnings and errors fail, infos do not)
+        run: flutter analyze --no-fatal-infos
+      - name: Test
+        run: flutter test
+      # With the default address, a service that hardcodes it would still pass.
+      - name: Test with another backend URL
+        run: flutter test --dart-define=API_BASE_URL=http://10.0.2.2:8080
