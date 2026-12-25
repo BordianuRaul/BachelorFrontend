@@ -78,9 +78,8 @@ flutter test                             # currently runs nothing
 device. The emulator version (`10.0.2.2`) is commented out next to it. If you need to change it, centralise it
 (e.g. `--dart-define=API_BASE_URL=...`) rather than editing five files. The traffic is cleartext HTTP.
 That works because `http` uses `dart:io` sockets, which Android's cleartext policy doesn't govern. There's no
-`usesCleartextTraffic` or `network_security_config`. The real trap: `android.permission.INTERNET` is declared
-only in the `src/debug` and `src/profile` manifests, so **a release APK has no network access at all**. Add it
-to `src/main/AndroidManifest.xml` before any release build.
+`usesCleartextTraffic` or `network_security_config`. `android.permission.INTERNET` must stay in
+`src/main/AndroidManifest.xml`: the copies in `src/debug` and `src/profile` don't reach a release APK.
 
 ## The usage pipeline (the part the thesis is about)
 
