@@ -77,7 +77,9 @@ flutter test                             # service tests, http mocked with MockC
 **Backend URL** is `apiBaseUrl` in `services/api_config.dart`; each service appends its own `/api/...` path. The
 default is `http://192.168.1.219:8080` (the dev machine's LAN address, for a physical device). Override it at
 build time with `--dart-define=API_BASE_URL=http://10.0.2.2:8080` (emulator), without a trailing slash. It's a
-compile-time constant, so changing it needs a rebuild, not a hot reload. The traffic is cleartext HTTP.
+compile-time constant, so changing it needs a rebuild, not a hot reload. When you add or change a service
+URL, also run `flutter test --dart-define=API_BASE_URL=http://10.0.2.2:8080`: with the default, a service that
+hardcodes the old address still passes. The traffic is cleartext HTTP.
 That works because `http` uses `dart:io` sockets, which Android's cleartext policy doesn't govern. There's no
 `usesCleartextTraffic` or `network_security_config`. The real trap: `android.permission.INTERNET` is declared
 only in the `src/debug` and `src/profile` manifests, so **a release APK has no network access at all**. Add it

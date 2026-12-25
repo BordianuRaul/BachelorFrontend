@@ -10,8 +10,8 @@ import 'package:http/testing.dart';
 void main() {
   setUp(() => AuthService.token = 'token');
 
-  // Expected URLs are built from apiBaseUrl, so these also pass when the suite
-  // runs with --dart-define=API_BASE_URL=...
+  // Run these with --dart-define=API_BASE_URL=http://10.0.2.2:8080 as well: only
+  // a non-default value catches a service that hardcodes the default address.
   final calls = <String, Future<Object?> Function()>{
     '/api/users/getHabits': () => AuthService().getHabitsForUser(),
     '/api/users/addHabit': () => HabitService().addHabit('Reading'),
