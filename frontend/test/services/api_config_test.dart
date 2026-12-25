@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  test('deliberate failure', () => expect(1, 2));
   setUp(() => AuthService.token = 'token');
 
   // Run these with --dart-define=API_BASE_URL=http://10.0.2.2:8080 as well: only
