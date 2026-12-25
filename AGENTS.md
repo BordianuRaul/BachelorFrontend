@@ -78,7 +78,7 @@ flutter test                             # service tests, http mocked with MockC
 **CI** (`.github/workflows/ci.yml`) runs on every PR and on pushes to `main`: `pub get --enforce-lockfile`, the
 analyzer, and the tests twice (default backend URL and an overridden one). It builds no APK. Flutter is pinned
 there: when you upgrade it, change the version in the workflow and commit the new `pubspec.lock` together, or
-`pub get` fails.
+`pub get` can fail.
 
 **Backend URL** is `apiBaseUrl` in `services/api_config.dart`; each service appends its own `/api/...` path. The
 default is `http://192.168.1.219:8080` (the dev machine's LAN address, for a physical device). Override it at
